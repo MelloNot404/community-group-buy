@@ -7,3 +7,5 @@ frontend/dist/
 *.iml
 
 *.log
+*.err
+docs/artifact-build-manifest.json
