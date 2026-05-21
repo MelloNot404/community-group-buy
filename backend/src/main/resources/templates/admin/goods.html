@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>商品管理</title>
+    <link rel="stylesheet" href="/layui/css/layui.css">
+    <link rel="stylesheet" href="/css/admin-theme.css">
+    <style>
+        .group-buy-fields {
+            padding: 12px 14px 2px;
+            margin-bottom: 12px;
+            border: 1px solid var(--admin-border);
+            border-radius: 12px;
+            background: #fafcf8;
+        }
+
+        .admin-page {
+            padding-top: 0;
+        }
+    </style>
+</head>
+<body>
+<div class="admin-page">
+<section class="admin-page-head">
+    <div>
+        <span class="admin-page-tag">GOODS CENTER</span>
+        <h1>商品管理</h1>
+        <p>维护商品信息、库存和图片，并可同步生成或更新团购活动。</p>
+    </div>
+</section>
+
+<div class="search-panel">
+    <form class="layui-form" lay-filter="searchForm">
+        <div class="layui-form-item" style="margin-bottom: 0;">
+            <div class="layui-inline">
+                <label class="layui-form-label">商品名称</label>
+                <div class="layui-input-inline">
+                    <input type="text" name="name" placeholder="请输入商品名称" class="layui-input">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">商品类型</label>
+                <div class="layui-input-inline">
+                    <select name="typeId" id="searchTypeSelect">
+                        <option value="">全部类型</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button class="layui-btn" lay-submit lay-filter="searchSubmit">查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="table-panel">
+    <table id="goodsTable" lay-filter="goodsTable"></table>
+</div>
+</div>
+
+<script src="/layui/layui.js"></script>
+<script type="text/javascript" th:inline="none">
+    layui.use(['table', 'form', 'layer', 'jquery', 'upload'], function () {
+        const table = layui.table;
+        const form = layui.form;
+        const layer = layui.layer;
+        const $ = layui.jquery;
+        const upload = layui.upload;
+        let typeMap = {};
+
+        loadTypeOptions();
+
+        table.render({
+            elem: '#goodsTable',
+            url: '/goods/list',
+            method: 'GET',
+            page: true,
+            toolbar: '#toolbarTop',
+            defaultToolbar: [],
+            cols: [[
+                {type: 'checkbox', fixed: 'left'},
+                {field: 'id', title: 'ID', width: 70},
+                {field: 'name', title: '商品名称', minWidth: 150},
+                {
+                    field: 'typeId', title: '商品类型', width: 130, templet: function (d) {
+                        return typeMap[d.typeId] || d.typeId || '';
+                    }
+                },
+                {
+                    field: 'price', title: '售价(元)', width: 110, templet: function (d) {
+                        return d.price === null || d.price === undefined ? '' : Number(d.price).toFixed(2);
+                    }
+                },
+                {field: 'stock', title: '库存', width: 90},
+                {
+                    field: 'imgUrl', title: '图片', width: 100, templet: function (d) {
+                        return d.imgUrl
+                            ? '<img src="' + d.imgUrl + '" class="admin-thumb" alt="商品图片">'
+                            : '无图片';
+                    }
+                },
+                {
+                    field: 'status', title: '状态', width: 100, templet: function (d) {
+                        return d.status === 1
+                            ? '<span class="layui-badge layui-bg-green">上架</span>'
+                            : '<span class="layui-badge">下架</span>';
+                    }
+                },
+                {field: 'description', title: '描述', minWidth: 180},
+                {field: 'createTime', title: '创建时间', width: 180},
+                {title: '操作', width: 150, align: 'center', toolbar: '#rowToolbar'}
+            ]]
+        });
+
+        function loadTypeOptions(selectedTypeId) {
+            $.get('/goodsType/list', {page: 1, limit: 100}, function (res) {
+                if (res.code !== 0) {
+                    layer.msg(res.msg || '商品类型加载失败', {icon: 2});
+                    return;
+                }
+                typeMap = {};
+                let searchOptions = '<option value="">全部类型</option>';
+                let formOptions = '<option value="">请选择商品类型</option>';
+                (res.data || []).forEach(function (item) {
+                    typeMap[item.id] = item.name;
+                    searchOptions += '<option value="' + item.id + '">' + item.name + '</option>';
+                    formOptions += '<option value="' + item.id + '">' + item.name + '</option>';
+                });
+                $('#searchTypeSelect').html(searchOptions);
+                $('#formTypeSelect').html(formOptions);
+                if (selectedTypeId) {
+                    $('#formTypeSelect').val(String(selectedTypeId));
+                }
+                form.render('select');
+                table.reload('goodsTable');
+            });
+        }
+
+        form.on('submit(searchSubmit)', function (data) {
+            table.reload('goodsTable', {
+                where: data.field,
+                page: {curr: 1}
+            });
+            return false;
+        });
+
+        table.on('toolbar(goodsTable)', function (obj) {
+            if (obj.event === 'add') {
+                openGoodsDialog('add');
+                return;
+            }
+            if (obj.event === 'batchDelete') {
+                const checked = table.checkStatus(obj.config.id).data;
+                if (checked.length === 0) {
+                    layer.msg('请选择要删除的商品', {icon: 0});
+                    return;
+                }
+                const ids = checked.map(item => item.id).join(',');
+                layer.confirm('确定批量删除选中的商品吗？', function (index) {
+                    $.ajax({
+                        url: '/goods/batchDelete/' + ids,
+                        type: 'DELETE',
+                        success: function (res) {
+                            if (res.code === 200) {
+                                table.reload('goodsTable');
+                                layer.msg('批量删除成功', {icon: 1});
+                            } else {
+                                layer.msg(res.msg || '批量删除失败', {icon: 2});
+                            }
+                            layer.close(index);
+                        }
+                    });
+                });
+            }
+        });
+
+        table.on('tool(goodsTable)', function (obj) {
+            if (obj.event === 'edit') {
+                $.get('/goods/get/' + obj.data.id, function (res) {
+                    if (res.code === 200) {
+                        openGoodsDialog('edit', res.data.info);
+                    } else {
+                        layer.msg(res.msg || '获取商品失败', {icon: 2});
+                    }
+                });
+                return;
+            }
+            if (obj.event === 'delete') {
+                layer.confirm('确定删除该商品吗？', function (index) {
+                    $.get('/goods/delete/' + obj.data.id, function (res) {
+                        if (res.code === 200) {
+                            obj.del();
+                            layer.msg('删除成功', {icon: 1});
+                        } else {
+                            layer.msg(res.msg || '删除失败', {icon: 2});
+                        }
+                        layer.close(index);
+                    });
+                });
+            }
+        });
+
+        function openGoodsDialog(type, row) {
+            const isEdit = type === 'edit';
+            form.val('goodsForm', {
+                id: row ? row.id : '',
+                name: row ? row.name : '',
+                typeId: row ? String(row.typeId) : '',
+                price: row ? row.price : '',
+                stock: row ? row.stock : '',
+                imgUrl: row ? row.imgUrl : '',
+                description: row ? row.description : '',
+                status: row ? String(row.status) : '1',
+                syncGroupBuy: '',
+                groupPrice: '',
+                startTime: '',
+                endTime: ''
+            });
+            updateImagePreview(row ? row.imgUrl : '');
+            setGroupBuyFields(type === 'add', row ? row.price : '', defaultStartTime(), defaultEndTime());
+            loadTypeOptions(row ? row.typeId : null);
+            if (row && row.id) {
+                loadGroupBuyInfo(row.id);
+            }
+
+            layer.open({
+                type: 1,
+                title: isEdit ? '编辑商品' : '新增商品',
+                area: ['680px', '760px'],
+                content: $('#goodsDialog'),
+                success: function () {
+                    form.render();
+                }
+            });
+        }
+
+        function loadGroupBuyInfo(goodsId) {
+            $.get('/groupBuy/list', {page: 1, limit: 1, goodsId: goodsId}, function (res) {
+                const groupBuy = res.code === 0 && res.data && res.data.length ? res.data[0] : null;
+                if (!groupBuy) {
+                    setGroupBuyFields(false, '', defaultStartTime(), defaultEndTime());
+                    form.render();
+                    return;
+                }
+                setGroupBuyFields(true, groupBuy.groupPrice, formatDateTimeLocal(groupBuy.startTime), formatDateTimeLocal(groupBuy.endTime));
+                form.render();
+            });
+        }
+
+        function setGroupBuyFields(enabled, groupPrice, startTime, endTime) {
+            $('#syncGroupBuySwitch').prop('checked', Boolean(enabled));
+            $('#groupPriceInput').val(groupPrice || '');
+            $('#startTimeInput').val(startTime || defaultStartTime());
+            $('#endTimeInput').val(endTime || defaultEndTime());
+            copyGroupBuyFieldsToForm();
+        }
+
+        function copyGroupBuyFieldsToForm() {
+            $('input[name="syncGroupBuy"]').val($('#syncGroupBuySwitch').prop('checked') ? '1' : '');
+            $('input[name="groupPrice"]').val($('#groupPriceInput').val());
+            $('input[name="startTime"]').val($('#startTimeInput').val());
+            $('input[name="endTime"]').val($('#endTimeInput').val());
+        }
+
+        function formatDateTimeLocal(value) {
+            if (!value) {
+                return '';
+            }
+            return String(value).replace(' ', 'T').slice(0, 16);
+        }
+
+        function defaultStartTime() {
+            return formatLocalDateTime(new Date());
+        }
+
+        function defaultEndTime() {
+            const date = new Date();
+            date.setDate(date.getDate() + 30);
+            return formatLocalDateTime(date);
+        }
+
+        function formatLocalDateTime(date) {
+            const pad = function (value) {
+                return String(value).padStart(2, '0');
+            };
+            return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
+                + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+        }
+
+        form.on('submit(goodsFormSubmit)', function (data) {
+            copyGroupBuyFieldsToForm();
+            data.field.syncGroupBuy = $('input[name="syncGroupBuy"]').val();
+            data.field.groupPrice = $('input[name="groupPrice"]').val();
+            data.field.startTime = $('input[name="startTime"]').val();
+            data.field.endTime = $('input[name="endTime"]').val();
+            const isEdit = Boolean(data.field.id);
+            $.ajax({
+                url: isEdit ? '/goods/update' : '/goods/add',
+                type: 'POST',
+                data: data.field,
+                success: function (res) {
+                    if (res.code === 200) {
+                        layer.closeAll();
+                        table.reload('goodsTable');
+                        layer.msg(isEdit ? '修改成功' : '添加成功', {icon: 1});
+                    } else {
+                        layer.msg(res.msg || '保存失败', {icon: 2});
+                    }
+                }
+            });
+            return false;
+        });
+
+        upload.render({
+            elem: '#uploadGoodsImage',
+            url: '/goods/uploadImage',
+            accept: 'images',
+            field: 'file',
+            done: function (res) {
+                if (res.code === 200 && res.data && res.data.url) {
+                    $('input[name="imgUrl"]').val(res.data.url);
+                    updateImagePreview(res.data.url);
+                    layer.msg('图片上传成功', {icon: 1});
+                } else {
+                    layer.msg(res.msg || '图片上传失败', {icon: 2});
+                }
+            },
+            error: function () {
+                layer.msg('图片上传失败，请稍后重试', {icon: 2});
+            }
+        });
+
+        function updateImagePreview(url) {
+            if (url) {
+                $('#goodsImagePreview').attr('src', url).show();
+            } else {
+                $('#goodsImagePreview').hide().attr('src', '');
+            }
+        }
+    });
+</script>
+
+<script type="text/html" id="toolbarTop">
+    <div class="layui-btn-container">
+        <button class="layui-btn layui-btn-sm" lay-event="add">新增</button>
+        <button class="layui-btn layui-btn-sm layui-btn-danger" lay-event="batchDelete">批量删除</button>
+    </div>
+</script>
+
+<script type="text/html" id="rowToolbar">
+    <a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a>
+    <a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="delete">删除</a>
+</script>
+
+<div id="goodsDialog" class="admin-dialog" style="display: none;">
+    <form class="layui-form" lay-filter="goodsForm">
+        <input type="hidden" name="id">
+        <input type="hidden" name="syncGroupBuy">
+        <input type="hidden" name="groupPrice">
+        <input type="hidden" name="startTime">
+        <input type="hidden" name="endTime">
+        <div class="layui-form-item">
+            <label class="layui-form-label">商品名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="name" required lay-verify="required" placeholder="请输入商品名称" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">商品类型</label>
+            <div class="layui-input-block">
+                <select name="typeId" id="formTypeSelect" required lay-verify="required">
+                    <option value="">请选择商品类型</option>
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">售价</label>
+            <div class="layui-input-block">
+                <input type="number" name="price" required lay-verify="required|number" step="0.01" min="0" placeholder="请输入售价" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">库存</label>
+            <div class="layui-input-block">
+                <input type="number" name="stock" required lay-verify="required|number" min="0" placeholder="请输入库存" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">图片地址</label>
+            <div class="layui-input-block">
+                <input type="text" name="imgUrl" placeholder="可上传图片自动生成地址" class="layui-input">
+                <button type="button" class="layui-btn layui-btn-normal" id="uploadGoodsImage" style="margin-top: 8px;">上传图片</button>
+                <img id="goodsImagePreview" class="admin-image-preview" alt="商品图片预览">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">状态</label>
+            <div class="layui-input-block">
+                <select name="status">
+                    <option value="1">上架</option>
+                    <option value="0">下架</option>
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">描述</label>
+            <div class="layui-input-block">
+                <textarea name="description" placeholder="请输入商品描述" class="layui-textarea"></textarea>
+            </div>
+        </div>
+        <div class="group-buy-fields">
+            <div class="admin-note-box">可选同步团购：新增商品时可直接创建团购，编辑商品时可同步更新现有团购价格和时间。</div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">团购</label>
+                <div class="layui-input-block">
+                    <input type="checkbox" id="syncGroupBuySwitch" title="同步上架到前台团购">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">团购价</label>
+                <div class="layui-input-block">
+                    <input type="number" id="groupPriceInput" step="0.01" min="0" placeholder="勾选同步团购时填写" class="layui-input">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">开始</label>
+                <div class="layui-input-block">
+                    <input type="datetime-local" id="startTimeInput" class="layui-input">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">结束</label>
+                <div class="layui-input-block">
+                    <input type="datetime-local" id="endTimeInput" class="layui-input">
+                </div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <div class="layui-input-block">
+                <button class="layui-btn" lay-submit lay-filter="goodsFormSubmit">提交</button>
+                <button type="button" class="layui-btn layui-btn-primary" onclick="layui.layer.closeAll()">取消</button>
+            </div>
+        </div>
+    </form>
+</div>
+</body>
+</html>

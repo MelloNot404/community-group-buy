@@ -1,0 +1,360 @@
+:root {
+    --admin-bg: #f6f2ea;
+    --admin-bg-soft: #fbf9f5;
+    --admin-surface: #ffffff;
+    --admin-surface-soft: #f8faf7;
+    --admin-border: #dce3d8;
+    --admin-text: #233228;
+    --admin-text-soft: #647267;
+    --admin-brand: #2d6a4f;
+    --admin-brand-deep: #214f3b;
+    --admin-brand-soft: #e7f0ea;
+    --admin-accent: #de6b35;
+    --admin-shadow: 0 14px 34px rgba(39, 53, 33, 0.08);
+}
+
+body {
+    color: var(--admin-text);
+    background:
+        radial-gradient(circle at top left, rgba(240, 225, 194, 0.52), transparent 20%),
+        radial-gradient(circle at top right, rgba(214, 233, 217, 0.46), transparent 20%),
+        linear-gradient(180deg, #faf7f1 0%, var(--admin-bg) 100%);
+}
+
+.layui-layout-admin .layui-header {
+    height: 66px;
+    background: linear-gradient(135deg, #386f57, var(--admin-brand-deep));
+    box-shadow: 0 12px 26px rgba(33, 79, 59, 0.18);
+}
+
+.layui-layout-admin .layui-logo {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    width: 230px;
+    height: 66px;
+    padding-left: 22px;
+    color: #ffffff;
+    line-height: 1.2;
+}
+
+.layui-layout-admin .layui-logo strong {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.layui-layout-admin .layui-logo span {
+    margin-top: 4px;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 12px;
+}
+
+.layui-layout-admin .layui-nav {
+    background: transparent;
+}
+
+.layui-layout-admin .layui-nav .layui-nav-item a {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.layui-layout-admin .layui-nav .layui-this:after,
+.layui-layout-admin .layui-nav-bar {
+    background-color: #f6d7a8;
+}
+
+.layui-layout-admin .layui-side {
+    top: 66px;
+    width: 230px;
+    background: linear-gradient(180deg, #f6f8f3 0%, #eef3ec 100%);
+    border-right: 1px solid var(--admin-border);
+}
+
+.layui-layout-admin .layui-side-scroll {
+    width: 250px;
+}
+
+.layui-layout-admin .layui-nav-tree {
+    width: 230px;
+    padding: 14px 10px;
+    background: transparent;
+}
+
+.layui-layout-admin .layui-nav-tree .layui-nav-item {
+    margin-bottom: 6px;
+}
+
+.layui-layout-admin .layui-nav-tree .layui-nav-item a {
+    height: 42px;
+    line-height: 42px;
+    border-radius: 10px;
+    color: var(--admin-text-soft);
+}
+
+.layui-layout-admin .layui-nav-tree .layui-nav-item a:hover {
+    background: rgba(45, 106, 79, 0.08);
+    color: var(--admin-brand-deep);
+}
+
+.layui-layout-admin .layui-nav-tree .layui-this > a,
+.layui-layout-admin .layui-nav-tree .layui-this > a:hover {
+    background: linear-gradient(135deg, #edf5ef, #dfece3);
+    color: var(--admin-brand-deep);
+    font-weight: 700;
+}
+
+.layui-layout-admin .layui-nav-tree .layui-this:after {
+    display: none;
+}
+
+.layui-layout-admin .layui-body {
+    top: 66px;
+    left: 230px;
+    bottom: 44px;
+    padding: 16px;
+    background: transparent;
+}
+
+.layui-layout-admin .layui-footer {
+    left: 230px;
+    height: 44px;
+    line-height: 44px;
+    color: var(--admin-text-soft);
+    background: rgba(255, 255, 255, 0.62);
+    border-top: 1px solid rgba(220, 227, 216, 0.9);
+}
+
+.admin-frame {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 18px;
+    background: transparent;
+    box-shadow: var(--admin-shadow);
+}
+
+.admin-shell-card,
+.admin-panel {
+    border: 1px solid var(--admin-border);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: var(--admin-shadow);
+}
+
+.layui-btn {
+    border-radius: 8px;
+}
+
+.layui-btn-normal {
+    background-color: var(--admin-brand);
+}
+
+.layui-btn-primary:hover {
+    border-color: var(--admin-brand);
+    color: var(--admin-brand);
+}
+
+.layui-input,
+.layui-select,
+.layui-textarea {
+    border-radius: 8px;
+    border-color: var(--admin-border);
+}
+
+.layui-input:focus,
+.layui-textarea:focus {
+    border-color: rgba(45, 106, 79, 0.45) !important;
+    box-shadow: 0 0 0 4px rgba(45, 106, 79, 0.08);
+}
+
+.layui-badge {
+    border-radius: 999px;
+}
+
+.admin-page {
+    padding: 18px;
+    background: transparent;
+}
+
+.admin-page-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 16px;
+    margin-bottom: 14px;
+    padding: 22px 24px;
+    border: 1px solid var(--admin-border);
+    border-radius: 18px;
+    background:
+        linear-gradient(135deg, rgba(255, 251, 244, 0.96), rgba(234, 242, 234, 0.94)),
+        var(--admin-surface);
+    box-shadow: var(--admin-shadow);
+}
+
+.admin-page-head h1 {
+    margin: 0 0 8px;
+    color: var(--admin-brand-deep);
+    font-size: 28px;
+}
+
+.admin-page-head p {
+    margin: 0;
+    color: var(--admin-text-soft);
+    line-height: 1.7;
+}
+
+.admin-page-tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--admin-brand-soft);
+    color: var(--admin-brand-deep);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.search-panel,
+.table-panel {
+    padding: 16px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid var(--admin-border);
+    border-radius: 18px;
+    box-shadow: var(--admin-shadow);
+}
+
+.table-panel {
+    margin-top: 14px;
+}
+
+.search-panel .layui-form-label {
+    width: 72px;
+    color: var(--admin-text-soft);
+}
+
+.search-panel .layui-input-inline {
+    width: 180px;
+}
+
+.layui-table-view {
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.layui-table-tool {
+    background: rgba(248, 250, 247, 0.94);
+}
+
+.layui-table-header,
+.layui-table thead tr {
+    background: #f8faf7;
+}
+
+.layui-table th {
+    color: var(--admin-text-soft);
+    font-weight: 700;
+}
+
+.layui-layer-page .layui-layer-content {
+    background: #fff;
+}
+
+.admin-dialog {
+    padding: 22px 28px 8px;
+}
+
+.admin-dialog .layui-form-label {
+    width: 86px;
+    color: var(--admin-text-soft);
+}
+
+.admin-dialog .layui-input-block {
+    margin-left: 116px;
+}
+
+.admin-note-box {
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    border: 1px solid var(--admin-border);
+    border-radius: 12px;
+    background: #fafcf8;
+    color: var(--admin-text-soft);
+}
+
+.admin-thumb {
+    max-width: 72px;
+    max-height: 48px;
+    border-radius: 8px;
+    object-fit: cover;
+    box-shadow: 0 8px 16px rgba(39, 53, 33, 0.08);
+}
+
+.admin-image-preview {
+    display: none;
+    width: 96px;
+    height: 64px;
+    margin-top: 8px;
+    border: 1px solid var(--admin-border);
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.admin-detail-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 18px;
+    margin-bottom: 14px;
+    padding: 14px;
+    border: 1px solid var(--admin-border);
+    border-radius: 14px;
+    background: #f8fafc;
+    color: #4b5563;
+}
+
+.admin-detail-card strong {
+    color: var(--admin-text);
+}
+
+.admin-detail-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.admin-detail-table th,
+.admin-detail-table td {
+    padding: 10px 8px;
+    border-bottom: 1px solid #edf1f3;
+    text-align: left;
+}
+
+.admin-detail-table th {
+    background: #f8fafc;
+    color: #4b5563;
+    font-weight: 600;
+}
+
+.admin-detail-total {
+    padding-top: 14px;
+    text-align: right;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--admin-accent);
+}
+
+@media (max-width: 900px) {
+    .layui-layout-admin .layui-side,
+    .layui-layout-admin .layui-footer {
+        left: 0;
+    }
+
+    .layui-layout-admin .layui-body {
+        left: 0;
+    }
+
+    .admin-page-head,
+    .admin-detail-card {
+        grid-template-columns: 1fr;
+    }
+}

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>社区资讯管理</title>
+    <link rel="stylesheet" href="/layui/css/layui.css">
+    <link rel="stylesheet" href="/css/admin-theme.css">
+    <style>
+        .admin-page { padding-top: 0; }
+    </style>
+</head>
+<body>
+<div class="admin-page">
+<section class="admin-page-head">
+    <div>
+        <span class="admin-page-tag">NEWS CENTER</span>
+        <h1>社区资讯管理</h1>
+        <p>维护首页公告和通知内容，配合前台形成更完整的社区团购展示。</p>
+    </div>
+</section>
+
+<div class="search-panel">
+    <form class="layui-form" lay-filter="searchForm">
+        <div class="layui-form-item" style="margin-bottom: 0;">
+            <div class="layui-inline">
+                <label class="layui-form-label">标题</label>
+                <div class="layui-input-inline">
+                    <input type="text" name="title" placeholder="请输入标题" class="layui-input">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button class="layui-btn" lay-submit lay-filter="searchSubmit">查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="table-panel">
+    <table id="communityInfoTable" lay-filter="communityInfoTable"></table>
+</div>
+</div>
+
+<script src="/layui/layui.js"></script>
+<script type="text/javascript" th:inline="none">
+    layui.use(['table', 'form', 'layer', 'jquery'], function () {
+        const table = layui.table;
+        const form = layui.form;
+        const layer = layui.layer;
+        const $ = layui.jquery;
+
+        table.render({
+            elem: '#communityInfoTable',
+            url: '/communityInfo/list',
+            method: 'GET',
+            page: true,
+            toolbar: '#toolbarTop',
+            defaultToolbar: [],
+            cols: [[
+                {type: 'checkbox', fixed: 'left'},
+                {field: 'id', title: 'ID', width: 70},
+                {field: 'title', title: '标题', minWidth: 180},
+                {field: 'content', title: '内容', minWidth: 240},
+                {
+                    field: 'imgUrl', title: '封面图', width: 100, templet: function (d) {
+                        return d.imgUrl ? '<img src="' + d.imgUrl + '" class="admin-thumb" alt="封面图">' : '无图片';
+                    }
+                },
+                {
+                    field: 'status', title: '状态', width: 100, templet: function (d) {
+                        return d.status === 1
+                            ? '<span class="layui-badge layui-bg-green">发布</span>'
+                            : '<span class="layui-badge">隐藏</span>';
+                    }
+                },
+                {field: 'createTime', title: '创建时间', width: 180},
+                {title: '操作', width: 150, align: 'center', toolbar: '#rowToolbar'}
+            ]]
+        });
+
+        form.on('submit(searchSubmit)', function (data) {
+            table.reload('communityInfoTable', {where: data.field, page: {curr: 1}});
+            return false;
+        });
+
+        table.on('toolbar(communityInfoTable)', function (obj) {
+            if (obj.event === 'add') {
+                openInfoDialog('add');
+                return;
+            }
+            if (obj.event === 'batchDelete') {
+                const checked = table.checkStatus(obj.config.id).data;
+                if (checked.length === 0) {
+                    layer.msg('请选择要删除的资讯', {icon: 0});
+                    return;
+                }
+                const ids = checked.map(item => item.id).join(',');
+                layer.confirm('确定批量删除选中的资讯吗？', function (index) {
+                    $.ajax({
+                        url: '/communityInfo/batchDelete/' + ids,
+                        type: 'DELETE',
+                        success: function (res) {
+                            if (res.code === 200) {
+                                table.reload('communityInfoTable');
+                                layer.msg('批量删除成功', {icon: 1});
+                            } else {
+                                layer.msg(res.msg || '批量删除失败', {icon: 2});
+                            }
+                            layer.close(index);
+                        }
+                    });
+                });
+            }
+        });
+
+        table.on('tool(communityInfoTable)', function (obj) {
+            if (obj.event === 'edit') {
+                $.get('/communityInfo/get/' + obj.data.id, function (res) {
+                    if (res.code === 200) {
+                        openInfoDialog('edit', res.data.info);
+                    } else {
+                        layer.msg(res.msg || '获取资讯失败', {icon: 2});
+                    }
+                });
+                return;
+            }
+            if (obj.event === 'delete') {
+                layer.confirm('确定删除该资讯吗？', function (index) {
+                    $.get('/communityInfo/delete/' + obj.data.id, function (res) {
+                        if (res.code === 200) {
+                            obj.del();
+                            layer.msg('删除成功', {icon: 1});
+                        } else {
+                            layer.msg(res.msg || '删除失败', {icon: 2});
+                        }
+                        layer.close(index);
+                    });
+                });
+            }
+        });
+
+        function openInfoDialog(type, row) {
+            const isEdit = type === 'edit';
+            form.val('communityInfoForm', {
+                id: row ? row.id : '',
+                title: row ? row.title : '',
+                content: row ? row.content : '',
+                imgUrl: row ? row.imgUrl : '',
+                status: row ? String(row.status) : '1'
+            });
+            layer.open({
+                type: 1,
+                title: isEdit ? '编辑资讯' : '新增资讯',
+                area: ['620px', '520px'],
+                content: $('#communityInfoDialog'),
+                success: function () { form.render('select'); }
+            });
+        }
+
+        form.on('submit(communityInfoFormSubmit)', function (data) {
+            const isEdit = Boolean(data.field.id);
+            $.ajax({
+                url: isEdit ? '/communityInfo/update' : '/communityInfo/add',
+                type: 'POST',
+                data: data.field,
+                success: function (res) {
+                    if (res.code === 200) {
+                        layer.closeAll();
+                        table.reload('communityInfoTable');
+                        layer.msg(isEdit ? '修改成功' : '添加成功', {icon: 1});
+                    } else {
+                        layer.msg(res.msg || '保存失败', {icon: 2});
+                    }
+                }
+            });
+            return false;
+        });
+    });
+</script>
+
+<script type="text/html" id="toolbarTop">
+    <div class="layui-btn-container">
+        <button class="layui-btn layui-btn-sm" lay-event="add">新增</button>
+        <button class="layui-btn layui-btn-sm layui-btn-danger" lay-event="batchDelete">批量删除</button>
+    </div>
+</script>
+
+<script type="text/html" id="rowToolbar">
+    <a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a>
+    <a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="delete">删除</a>
+</script>
+
+<div id="communityInfoDialog" class="admin-dialog" style="display: none;">
+    <form class="layui-form" lay-filter="communityInfoForm">
+        <input type="hidden" name="id">
+        <div class="layui-form-item">
+            <label class="layui-form-label">标题</label>
+            <div class="layui-input-block">
+                <input type="text" name="title" required lay-verify="required" placeholder="请输入标题" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">封面图</label>
+            <div class="layui-input-block">
+                <input type="text" name="imgUrl" placeholder="请输入图片地址" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">状态</label>
+            <div class="layui-input-block">
+                <select name="status">
+                    <option value="1">发布</option>
+                    <option value="0">隐藏</option>
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">内容</label>
+            <div class="layui-input-block">
+                <textarea name="content" required lay-verify="required" placeholder="请输入内容" class="layui-textarea" style="height: 150px;"></textarea>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <div class="layui-input-block">
+                <button class="layui-btn" lay-submit lay-filter="communityInfoFormSubmit">提交</button>
+                <button type="button" class="layui-btn layui-btn-primary" onclick="layui.layer.closeAll()">取消</button>
+            </div>
+        </div>
+    </form>
+</div>
+</body>
+</html>

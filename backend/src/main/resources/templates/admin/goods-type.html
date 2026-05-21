@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>商品类型管理</title>
+    <link rel="stylesheet" href="/layui/css/layui.css">
+    <link rel="stylesheet" href="/css/admin-theme.css">
+    <style>
+        .admin-page {
+            padding-top: 0;
+        }
+    </style>
+</head>
+<body>
+<div class="admin-page">
+<section class="admin-page-head">
+    <div>
+        <span class="admin-page-tag">CATEGORY CENTER</span>
+        <h1>商品类型管理</h1>
+        <p>维护前台商品分类、排序和启用状态，保证商品展示更清晰。</p>
+    </div>
+</section>
+
+<div class="search-panel">
+    <form class="layui-form" lay-filter="searchForm">
+        <div class="layui-form-item" style="margin-bottom: 0;">
+            <div class="layui-inline">
+                <label class="layui-form-label">类型名称</label>
+                <div class="layui-input-inline">
+                    <input type="text" name="name" placeholder="请输入类型名称" class="layui-input">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button class="layui-btn" lay-submit lay-filter="searchSubmit">查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="table-panel">
+    <table id="goodsTypeTable" lay-filter="goodsTypeTable"></table>
+</div>
+</div>
+
+<script src="/layui/layui.js"></script>
+<script type="text/javascript" th:inline="none">
+    layui.use(['table', 'form', 'layer', 'jquery'], function () {
+        const table = layui.table;
+        const form = layui.form;
+        const layer = layui.layer;
+        const $ = layui.jquery;
+
+        table.render({
+            elem: '#goodsTypeTable',
+            url: '/goodsType/list',
+            method: 'GET',
+            page: true,
+            toolbar: '#toolbarTop',
+            defaultToolbar: [],
+            cols: [[
+                {type: 'checkbox', fixed: 'left'},
+                {field: 'id', title: 'ID', width: 80},
+                {field: 'name', title: '类型名称', minWidth: 180},
+                {field: 'sort', title: '排序', width: 100},
+                {
+                    field: 'status', title: '状态', width: 100, templet: function (d) {
+                        return d.status === 1
+                            ? '<span class="layui-badge layui-bg-green">启用</span>'
+                            : '<span class="layui-badge">禁用</span>';
+                    }
+                },
+                {field: 'createTime', title: '创建时间', width: 180},
+                {title: '操作', width: 150, align: 'center', toolbar: '#rowToolbar'}
+            ]]
+        });
+
+        form.on('submit(searchSubmit)', function (data) {
+            table.reload('goodsTypeTable', {
+                where: data.field,
+                page: {curr: 1}
+            });
+            return false;
+        });
+
+        table.on('toolbar(goodsTypeTable)', function (obj) {
+            if (obj.event === 'add') {
+                openGoodsTypeDialog('add');
+                return;
+            }
+            if (obj.event === 'batchDelete') {
+                const checked = table.checkStatus(obj.config.id).data;
+                if (checked.length === 0) {
+                    layer.msg('请选择要删除的商品类型', {icon: 0});
+                    return;
+                }
+                const ids = checked.map(item => item.id).join(',');
+                layer.confirm('确定批量删除选中的商品类型吗？', function (index) {
+                    $.ajax({
+                        url: '/goodsType/batchDelete/' + ids,
+                        type: 'DELETE',
+                        success: function (res) {
+                            if (res.code === 200) {
+                                table.reload('goodsTypeTable');
+                                layer.msg('批量删除成功', {icon: 1});
+                            } else {
+                                layer.msg(res.msg || '批量删除失败', {icon: 2});
+                            }
+                            layer.close(index);
+                        }
+                    });
+                });
+            }
+        });
+
+        table.on('tool(goodsTypeTable)', function (obj) {
+            if (obj.event === 'edit') {
+                $.get('/goodsType/get/' + obj.data.id, function (res) {
+                    if (res.code === 200) {
+                        openGoodsTypeDialog('edit', res.data.info);
+                    } else {
+                        layer.msg(res.msg || '获取商品类型失败', {icon: 2});
+                    }
+                });
+                return;
+            }
+            if (obj.event === 'delete') {
+                layer.confirm('确定删除该商品类型吗？', function (index) {
+                    $.get('/goodsType/delete/' + obj.data.id, function (res) {
+                        if (res.code === 200) {
+                            obj.del();
+                            layer.msg('删除成功', {icon: 1});
+                        } else {
+                            layer.msg(res.msg || '删除失败', {icon: 2});
+                        }
+                        layer.close(index);
+                    });
+                });
+            }
+        });
+
+        function openGoodsTypeDialog(type, row) {
+            const isEdit = type === 'edit';
+            form.val('goodsTypeForm', {
+                id: row ? row.id : '',
+                name: row ? row.name : '',
+                sort: row && row.sort !== null ? row.sort : 0,
+                status: row ? String(row.status) : '1'
+            });
+
+            layer.open({
+                type: 1,
+                title: isEdit ? '编辑商品类型' : '新增商品类型',
+                area: ['480px', '330px'],
+                content: $('#goodsTypeDialog'),
+                success: function () {
+                    form.render('select');
+                }
+            });
+        }
+
+        form.on('submit(goodsTypeFormSubmit)', function (data) {
+            const isEdit = Boolean(data.field.id);
+            $.ajax({
+                url: isEdit ? '/goodsType/update' : '/goodsType/add',
+                type: 'POST',
+                data: data.field,
+                success: function (res) {
+                    if (res.code === 200) {
+                        layer.closeAll();
+                        table.reload('goodsTypeTable');
+                        layer.msg(isEdit ? '修改成功' : '添加成功', {icon: 1});
+                    } else {
+                        layer.msg(res.msg || '保存失败', {icon: 2});
+                    }
+                }
+            });
+            return false;
+        });
+    });
+</script>
+
+<script type="text/html" id="toolbarTop">
+    <div class="layui-btn-container">
+        <button class="layui-btn layui-btn-sm" lay-event="add">新增</button>
+        <button class="layui-btn layui-btn-sm layui-btn-danger" lay-event="batchDelete">批量删除</button>
+    </div>
+</script>
+
+<script type="text/html" id="rowToolbar">
+    <a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a>
+    <a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="delete">删除</a>
+</script>
+
+<div id="goodsTypeDialog" class="admin-dialog" style="display: none;">
+    <form class="layui-form" lay-filter="goodsTypeForm">
+        <input type="hidden" name="id">
+        <div class="layui-form-item">
+            <label class="layui-form-label">类型名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="name" required lay-verify="required" placeholder="请输入类型名称" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">排序</label>
+            <div class="layui-input-block">
+                <input type="number" name="sort" required lay-verify="required|number" placeholder="请输入排序号" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">状态</label>
+            <div class="layui-input-block">
+                <select name="status">
+                    <option value="1">启用</option>
+                    <option value="0">禁用</option>
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <div class="layui-input-block">
+                <button class="layui-btn" lay-submit lay-filter="goodsTypeFormSubmit">提交</button>
+                <button type="button" class="layui-btn layui-btn-primary" onclick="layui.layer.closeAll()">取消</button>
+            </div>
+        </div>
+    </form>
+</div>
+</body>
+</html>

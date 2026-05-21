@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>社区团购后台登录</title>
+    <link rel="stylesheet" href="/layui/css/layui.css">
+    <link rel="stylesheet" href="/css/admin-theme.css">
+    <style>
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background:
+                radial-gradient(circle at top left, rgba(241, 229, 200, 0.6), transparent 22%),
+                radial-gradient(circle at bottom right, rgba(207, 227, 211, 0.55), transparent 24%),
+                linear-gradient(180deg, #fbf8f3 0%, #f3eee5 100%);
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+        }
+
+        .login-shell {
+            width: min(920px, calc(100% - 40px));
+            display: grid;
+            grid-template-columns: 1.05fr 0.95fr;
+            overflow: hidden;
+            border: 1px solid var(--admin-border);
+            border-radius: 24px;
+            background: rgba(255, 255, 255, 0.94);
+            box-shadow: 0 20px 46px rgba(39, 53, 33, 0.12);
+        }
+
+        .login-hero {
+            padding: 44px 38px;
+            background:
+                linear-gradient(150deg, rgba(45, 106, 79, 0.95), rgba(31, 75, 56, 0.94)),
+                var(--admin-brand);
+            color: #ffffff;
+        }
+
+        .login-badge {
+            display: inline-flex;
+            align-items: center;
+            min-height: 30px;
+            padding: 0 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.14);
+            font-size: 12px;
+            letter-spacing: 0.08em;
+        }
+
+        .login-hero h1 {
+            margin: 22px 0 14px;
+            font-size: 34px;
+            line-height: 1.2;
+        }
+
+        .login-hero p {
+            margin: 0;
+            color: rgba(255, 255, 255, 0.82);
+            line-height: 1.8;
+        }
+
+        .login-points {
+            margin-top: 26px;
+            display: grid;
+            gap: 12px;
+        }
+
+        .login-points span {
+            display: block;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.92);
+        }
+
+        .login-panel {
+            padding: 38px 34px 32px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(249, 251, 247, 0.96));
+        }
+
+        .login-title {
+            margin: 0 0 10px;
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--admin-brand-deep);
+        }
+
+        .login-subtitle {
+            margin: 0 0 24px;
+            color: var(--admin-text-soft);
+            line-height: 1.7;
+        }
+
+        .login-tip {
+            margin-top: 12px;
+            color: var(--admin-text-soft);
+            font-size: 13px;
+        }
+
+        .layui-btn-fluid {
+            height: 44px;
+            background: linear-gradient(135deg, #397d5d, var(--admin-brand-deep));
+        }
+
+        @media (max-width: 900px) {
+            .login-shell {
+                grid-template-columns: 1fr;
+            }
+
+            .login-hero {
+                padding: 28px 24px;
+            }
+
+            .login-panel {
+                padding: 28px 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="login-shell">
+    <section class="login-hero">
+        <span class="login-badge">ADMIN CONSOLE</span>
+        <h1>社区团购管理台</h1>
+        <p>管理用户、商品、团购、订单和社区资讯，用更清晰的界面完成课程项目演示。</p>
+        <div class="login-points">
+            <span>统一管理商品与团购状态</span>
+            <span>快速查看订单与库存变化</span>
+            <span>适合作业展示的轻量后台</span>
+        </div>
+    </section>
+
+    <section class="login-panel">
+        <h2 class="login-title">管理员登录</h2>
+        <p class="login-subtitle">输入管理员账号后进入后台主页，继续管理社区团购业务数据。</p>
+        <form class="layui-form" lay-filter="loginForm">
+            <div class="layui-form-item">
+                <input type="text" name="username" required lay-verify="required" placeholder="请输入管理员账号"
+                       autocomplete="username" class="layui-input">
+            </div>
+            <div class="layui-form-item">
+                <input type="password" name="password" required lay-verify="required" placeholder="请输入密码"
+                       autocomplete="current-password" class="layui-input">
+            </div>
+            <button class="layui-btn layui-btn-fluid" lay-submit lay-filter="loginSubmit">登录后台</button>
+        </form>
+        <div class="login-tip">默认账号：admin / 123456</div>
+    </section>
+</div>
+
+<script src="/layui/layui.js"></script>
+<script>
+    layui.use(['form', 'layer', 'jquery'], function () {
+        const form = layui.form;
+        const layer = layui.layer;
+        const $ = layui.jquery;
+
+        form.on('submit(loginSubmit)', function (data) {
+            $.ajax({
+                url: '/admin/login',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data.field),
+                success: function (res) {
+                    if (res.code === 200) {
+                        window.location.href = '/admin/index';
+                    } else {
+                        layer.msg(res.msg || '登录失败', {icon: 2});
+                    }
+                },
+                error: function () {
+                    layer.msg('登录请求失败，请稍后重试', {icon: 2});
+                }
+            });
+            return false;
+        });
+    });
+</script>
+</body>
+</html>

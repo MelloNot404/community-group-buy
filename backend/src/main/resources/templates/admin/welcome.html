@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>系统首页</title>
+    <link rel="stylesheet" href="/layui/css/layui.css">
+    <link rel="stylesheet" href="/css/admin-theme.css">
+    <style>
+        body {
+            padding: 18px;
+            background: transparent;
+        }
+
+        .hero-panel,
+        .stats-card,
+        .status-panel {
+            border: 1px solid var(--admin-border);
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.94);
+            box-shadow: var(--admin-shadow);
+        }
+
+        .hero-panel {
+            margin-bottom: 14px;
+            padding: 24px 26px;
+            background:
+                linear-gradient(135deg, rgba(255, 251, 245, 0.96), rgba(234, 242, 234, 0.94)),
+                var(--admin-surface);
+        }
+
+        .hero-panel h2 {
+            margin: 0 0 8px;
+            color: var(--admin-brand-deep);
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .hero-panel p {
+            margin: 0;
+            color: var(--admin-text-soft);
+            line-height: 1.7;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .stats-card {
+            padding: 20px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 247, 0.96));
+        }
+
+        .stats-label {
+            margin-bottom: 10px;
+            color: var(--admin-text-soft);
+        }
+
+        .stats-value {
+            color: var(--admin-text);
+            font-size: 30px;
+            font-weight: 800;
+        }
+
+        .stats-value.orange {
+            color: var(--admin-accent);
+        }
+
+        .stats-value.green {
+            color: var(--admin-brand);
+        }
+
+        .status-panel {
+            margin-top: 14px;
+            padding: 20px;
+        }
+
+        .status-panel h3 {
+            margin: 0;
+            color: var(--admin-brand-deep);
+        }
+
+        .status-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .status-item {
+            padding: 14px;
+            border: 1px solid rgba(220, 227, 216, 0.9);
+            border-radius: 14px;
+            background: #f8fafc;
+        }
+
+        .status-item strong {
+            display: block;
+            margin-top: 8px;
+            font-size: 22px;
+        }
+
+        .status-item.unpaid {
+            background: #fff7e8;
+        }
+
+        .status-item.paid {
+            background: #edf5ff;
+        }
+
+        .status-item.completed {
+            background: #edf8ef;
+        }
+
+        .status-item.canceled {
+            background: #f3f4f6;
+        }
+
+        @media (max-width: 900px) {
+            .stats-grid,
+            .status-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="hero-panel">
+    <h2>社区团购后台总览</h2>
+    <p>这里汇总当前用户、商品、团购和订单情况，便于演示系统整体运行状态。</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stats-card">
+        <div class="stats-label">用户数量</div>
+        <div class="stats-value" id="userCount">-</div>
+    </div>
+    <div class="stats-card">
+        <div class="stats-label">商品数量</div>
+        <div class="stats-value" id="goodsCount">-</div>
+    </div>
+    <div class="stats-card">
+        <div class="stats-label">启用团购</div>
+        <div class="stats-value green" id="activeGroupBuyCount">-</div>
+    </div>
+    <div class="stats-card">
+        <div class="stats-label">订单数量</div>
+        <div class="stats-value" id="orderCount">-</div>
+    </div>
+    <div class="stats-card">
+        <div class="stats-label">订单金额</div>
+        <div class="stats-value orange" id="totalSales">-</div>
+    </div>
+    <div class="stats-card">
+        <div class="stats-label">低库存商品</div>
+        <div class="stats-value orange" id="lowStockGoodsCount">-</div>
+    </div>
+</div>
+
+<div class="status-panel">
+    <h3>订单状态分布</h3>
+    <div class="status-row">
+        <div class="status-item unpaid">
+            <span>待支付</span>
+            <strong id="unpaidCount">-</strong>
+        </div>
+        <div class="status-item paid">
+            <span>已支付</span>
+            <strong id="paidCount">-</strong>
+        </div>
+        <div class="status-item completed">
+            <span>已完成</span>
+            <strong id="completedCount">-</strong>
+        </div>
+        <div class="status-item canceled">
+            <span>已取消</span>
+            <strong id="canceledCount">-</strong>
+        </div>
+    </div>
+</div>
+
+<script src="/layui/layui.js"></script>
+<script>
+    layui.use(['jquery', 'layer'], function () {
+        const $ = layui.jquery;
+        const layer = layui.layer;
+
+        function money(value) {
+            return '￥' + Number(value || 0).toFixed(2);
+        }
+
+        $.get('/admin/statistics/overview', function (res) {
+            if (res.code !== 200 || !res.data || !res.data.overview) {
+                layer.msg(res.msg || '统计数据加载失败', {icon: 2});
+                return;
+            }
+            const overview = res.data.overview;
+            const statusCounts = overview.statusCounts || {};
+            $('#userCount').text(overview.userCount || 0);
+            $('#goodsCount').text(overview.goodsCount || 0);
+            $('#activeGroupBuyCount').text(overview.activeGroupBuyCount || 0);
+            $('#orderCount').text(overview.orderCount || 0);
+            $('#totalSales').text(money(overview.totalSales));
+            $('#lowStockGoodsCount').text(overview.lowStockGoodsCount || 0);
+            $('#unpaidCount').text(statusCounts.unpaid || 0);
+            $('#paidCount').text(statusCounts.paid || 0);
+            $('#completedCount').text(statusCounts.completed || 0);
+            $('#canceledCount').text(statusCounts.canceled || 0);
+        });
+    });
+</script>
+</body>
+</html>

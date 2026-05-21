@@ -1,0 +1,12 @@
+package com.example.groupbuy;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+
+@SpringBootTest
+class CommunityGroupBuyApplicationTests {
+
+    @Test
+    void contextLoads() {
+    }
+}
